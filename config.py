@@ -52,9 +52,10 @@ class Settings(BaseSettings):
     GHG_BENCHMARK_KG_CO2_KWH: float = 0.71
 
     # Grade thresholds (0–100 normalized score)
-    GRADE_A_MAX: float = 40.0
-    GRADE_B_MAX: float = 70.0
-    # > 70 → C
+    GRADE_A_MAX: float = 30.0
+    GRADE_B_MAX: float = 60.0
+    GRADE_C_MAX: float = 80.0
+    # > 80 → D
 
     # ── RAG Retrieval ────────────────────────────────────────────────────────
     RAG_TOP_K: int = 5

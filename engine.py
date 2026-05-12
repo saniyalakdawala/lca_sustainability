@@ -7,10 +7,15 @@ Deterministic, auditable scoring of eBOM line items.
 Composite score formula:
   S = w_crit * normalize(criticality)
     + w_tox  * normalize(human_toxicity + metal_depletion)
-    + w_ghg  * normalize(ghg / (quantity_kg * GHG_BENCHMARK))
+    + w_ghg  * blend(intensity_score=0.4, absolute_score=0.6)
+
+LCA impact fields (climate_change_kg_co2eq, human_toxicity, metal_depletion) are
+per-kg-of-material intensity values from Ecoinvent/LCA databases. Absolute contribution
+is derived by multiplying intensity × quantity_kg — this is what scores and hotspot
+detection must both use for consistency.
 
 All weights and thresholds are configurable via settings.
-Grade: A (≤40), B (41–70), C (>70).
+Grade: A (≤30), B (31–60), C (61–80), D (>80).
 GHG hotspot: item contributes >20 % of product total GHG.
 """
 
@@ -62,11 +67,13 @@ class SustainabilityScoreEngine:
         self.w_ghg  = settings.SCORE_WEIGHT_GHG
         self.ghg_benchmark = settings.GHG_BENCHMARK_KG_CO2_KWH
 
-        # Normalization reference values (95th percentile from bottles_processes dataset)
-        # These are pre-computed constants to ensure determinism
+        # Per-kg intensity reference values (95th percentile from bottles_processes dataset)
         self._ghg_ref    = 12.5     # kg CO2eq per kg material (high end: virgin aluminium ~12kg)
-        self._tox_ref    = 150.0    # human toxicity CTUh normalized
+        self._tox_ref    = 150.0    # human toxicity CTUh per kg material
         self._metal_ref  = 1.5      # metal depletion kg Fe-eq per kg material
+
+        # Absolute contribution reference values (total item impact)
+        self._abs_ghg_ref = 500.0   # kg CO2eq total — score 100 at this threshold
 
     # ── Public API ──────────────────────────────────────────────────────────
 
@@ -81,7 +88,7 @@ class SustainabilityScoreEngine:
         All scores are 0–100.
         """
         crit_score  = self._criticality_score(bom_item.material_name)
-        tox_score   = self._toxicity_score(lca_impacts, bom_item.quantity_kg)
+        tox_score   = self._toxicity_score(lca_impacts)
         ghg_score   = self._ghg_score(lca_impacts, bom_item.quantity_kg)
         composite   = (
             self.w_crit * crit_score +
@@ -90,6 +97,14 @@ class SustainabilityScoreEngine:
         )
         composite   = float(np.clip(composite, 0, 100))
         grade       = self._assign_grade(composite)
+        logger.debug(
+            "[SCORE] %s | qty=%.3fkg | ghg_intensity=%.4f | total_ghg=%.2f | "
+            "ghg_score=%.1f | composite=%.1f | grade=%s",
+            bom_item.material_name, bom_item.quantity_kg,
+            lca_impacts.climate_change_kg_co2eq,
+            lca_impacts.climate_change_kg_co2eq * bom_item.quantity_kg,
+            ghg_score, composite, grade,
+        )
         return crit_score, tox_score, ghg_score, composite, grade
 
     def score_product(
@@ -137,11 +152,16 @@ class SustainabilityScoreEngine:
         total_mass = sum(s.quantity_kg for s in scored_items)
         total_ghg  = sum(s.lca_impacts.climate_change_kg_co2eq * s.quantity_kg for s in scored_items)
 
-        # Mass-weighted composite score
-        overall_score = (
-            sum(s.composite_score * s.quantity_kg for s in scored_items) / total_mass
-            if total_mass > 0 else 0
-        )
+        # GHG-contribution-weighted composite score: heaviest GHG emitters dominate the grade
+        if total_ghg > 0:
+            overall_score = sum(
+                s.composite_score * (s.lca_impacts.climate_change_kg_co2eq * s.quantity_kg)
+                for s in scored_items
+            ) / total_ghg
+        elif total_mass > 0:
+            overall_score = sum(s.composite_score for s in scored_items) / len(scored_items)
+        else:
+            overall_score = 0
         overall_grade = self._assign_grade(overall_score)
 
         hotspot_items = [s.item_id for s in scored_items if s.is_hotspot]
@@ -185,25 +205,31 @@ class SustainabilityScoreEngine:
                 return CRITICALITY_SCORES[tier]
         return CRITICALITY_SCORES["unknown"]
 
-    def _toxicity_score(self, impacts: LCAImpactVector, qty_kg: float) -> float:
-        """Normalize human toxicity + metal depletion to 0–100."""
-        tox_per_kg    = impacts.human_toxicity  / max(qty_kg, 0.001)
-        metal_per_kg  = impacts.metal_depletion / max(qty_kg, 0.001)
-        combined      = (tox_per_kg / self._tox_ref) * 70 + (metal_per_kg / self._metal_ref) * 30
+    def _toxicity_score(self, impacts: LCAImpactVector) -> float:
+        """Normalize human toxicity + metal depletion to 0–100.
+        Impact fields are per-kg intensity — do NOT divide by qty_kg again."""
+        combined = (impacts.human_toxicity / self._tox_ref) * 70 + (impacts.metal_depletion / self._metal_ref) * 30
         return float(np.clip(combined, 0, 100))
 
     def _ghg_score(self, impacts: LCAImpactVector, qty_kg: float) -> float:
-        """Normalize GHG vs. benchmark (0.71 kg CO2/kWh)."""
-        ghg_per_kg  = impacts.climate_change_kg_co2eq / max(qty_kg, 0.001)
-        normalized  = (ghg_per_kg / self._ghg_ref) * 100
-        return float(np.clip(normalized, 0, 100))
+        """Blend of material GHG intensity (40%) and absolute item contribution (60%).
+        Impact field is per-kg intensity — do NOT divide by qty_kg again."""
+        ghg_intensity  = impacts.climate_change_kg_co2eq          # kg CO2eq per kg material
+        total_ghg      = ghg_intensity * qty_kg                   # kg CO2eq total for this item
+
+        intensity_score = np.clip((ghg_intensity / self._ghg_ref) * 100, 0, 100)
+        abs_score       = np.clip((total_ghg / self._abs_ghg_ref) * 100, 0, 100)
+
+        return float(0.4 * intensity_score + 0.6 * abs_score)
 
     def _assign_grade(self, score: float) -> SustainabilityGrade:
         if score <= settings.GRADE_A_MAX:
             return SustainabilityGrade.A
         elif score <= settings.GRADE_B_MAX:
             return SustainabilityGrade.B
-        return SustainabilityGrade.C
+        elif score <= settings.GRADE_C_MAX:
+            return SustainabilityGrade.C
+        return SustainabilityGrade.D
 
     def _eco_recommendations(self, item: ScoredBOMItem) -> List[str]:
         recs = []

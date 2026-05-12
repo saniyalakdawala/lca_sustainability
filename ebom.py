@@ -11,9 +11,10 @@ from enum import Enum
 # ── Enums ─────────────────────────────────────────────────────────────────────
 
 class SustainabilityGrade(str, Enum):
-    A = "A"   # Low impact  (score ≤ 40)
-    B = "B"   # Medium      (score 41–70)
-    C = "C"   # High impact (score > 70)
+    A = "A"   # Low impact       (score ≤ 30)
+    B = "B"   # Medium           (score 31–60)
+    C = "C"   # High impact      (score 61–80)
+    D = "D"   # Critical impact  (score > 80)
 
 
 class LifecycleStage(str, Enum):
