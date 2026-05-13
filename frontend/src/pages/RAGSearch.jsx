@@ -128,13 +128,23 @@ export default function RAGSearch() {
                 transition={{ duration: 0.35 }}
                 className="mt-8 space-y-5"
               >
+                {/* Scoring context banner */}
+                <div className="flex items-start gap-3 bg-forest/5 border border-forest/20 rounded-xl px-4 py-3">
+                  <span className="text-base flex-shrink-0 mt-0.5">ℹ️</span>
+                  <p className="text-xs text-cocoa/70 leading-relaxed">
+                    <span className="font-semibold text-cocoa">Sustainability Score: higher is better.</span>{' '}
+                    100 = excellent sustainability performance.
+                    Grade A ≥ 70 · B 40–69 · C 20–39 · D &lt; 20
+                  </p>
+                </div>
+
                 {/* KPI grid */}
                 <div className="grid grid-cols-2 gap-3">
                   {[
                     { label: 'Grade', value: <GradeBadge grade={result.grade} size="lg" />, accent: 'caramel' },
-                    { label: 'Composite Score', value: fmtScore(result.composite_score), unit: '/ 100', accent: 'caramel' },
+                    { label: 'Sustainability Score', value: fmtScore(typeof result.composite_score === 'number' ? 100 - result.composite_score : null), unit: '/ 100', accent: (100 - (result.composite_score || 0)) >= 40 ? 'forest' : 'wine' },
                     { label: 'Hotspot', value: result.is_hotspot ? 'Yes ⚠' : 'No', accent: result.is_hotspot ? 'wine' : 'olive' },
-                    { label: 'GHG Score', value: fmtScore(result.score_breakdown?.ghg), unit: '/ 100', accent: 'wine' },
+                    { label: 'GHG Score', value: fmtScore(typeof result.score_breakdown?.ghg === 'number' ? 100 - result.score_breakdown.ghg : null), unit: '/ 100', accent: (100 - (result.score_breakdown?.ghg || 0)) >= 40 ? 'forest' : 'wine' },
                   ].map((kpi, i) => (
                     <motion.div
                       key={kpi.label}
@@ -150,10 +160,11 @@ export default function RAGSearch() {
                 {/* Score breakdown bars */}
                 <div className="bg-white rounded-[12px] shadow-card border border-olive/20 p-5">
                   <SectionTitle>Score Breakdown</SectionTitle>
+                  <p className="text-[10px] text-olive/60 mb-3">Higher bar = better performance in that dimension</p>
                   <div className="space-y-4 mt-2">
-                    <ScoreBar label="Criticality" value={result.score_breakdown?.criticality || 0} color="#743014" />
-                    <ScoreBar label="Toxicity"    value={result.score_breakdown?.toxicity    || 0} color="#84592B" />
-                    <ScoreBar label="GHG"         value={result.score_breakdown?.ghg         || 0} color="#9D9167" />
+                    <ScoreBar label="Low Criticality"  value={100 - (result.score_breakdown?.criticality || 0)} color="#2d6a4f" />
+                    <ScoreBar label="Low Toxicity"     value={100 - (result.score_breakdown?.toxicity    || 0)} color="#40916c" />
+                    <ScoreBar label="Low GHG Emissions" value={100 - (result.score_breakdown?.ghg         || 0)} color="#52b788" />
                   </div>
                 </div>
 
@@ -176,16 +187,14 @@ export default function RAGSearch() {
                   </table>
                 </div>
 
-                {/* RAG Match card */}
+                {/* LCA Reference Data card */}
                 {result.rag_match && (
                   <div className="bg-white rounded-[12px] shadow-card border border-olive/20 p-5">
-                    <SectionTitle>Matched Process</SectionTitle>
+                    <SectionTitle>LCA Reference Data</SectionTitle>
                     <div className="space-y-2.5 mt-1">
-                      <Row label="Matched Process" value={result.rag_match.matched_process} mono={false} />
-                      <Row label="Source"     value={result.rag_match.source} />
-                      <Row label="Similarity" value={fmtNumber(result.rag_match.similarity, 4)} />
+                      <Row label="Reference Process" value={result.rag_match.matched_process || result.rag_match.process} mono={false} />
                       <div className="flex justify-between items-center">
-                        <span className="text-xs text-olive">Confidence</span>
+                        <span className="text-xs text-olive">Data Quality</span>
                         <span
                           className="text-xs font-semibold px-2 py-0.5 rounded capitalize"
                           style={{
@@ -198,12 +207,12 @@ export default function RAGSearch() {
                       </div>
                       {result.rag_match.is_synthetic && (
                         <p className="text-xs text-amber-700 bg-amber-50 rounded-[6px] p-2">
-                          ⚠ Synthetic estimate — no direct LCA process match found.
+                          ⚠ Estimated values — this material was scored using proxy LCA data.
                         </p>
                       )}
                       {result.rag_match.llm_reasoning && (
                         <div className="pt-2 border-t border-olive/10">
-                          <p className="text-[10px] text-olive uppercase tracking-wider mb-1">LLM Reasoning</p>
+                          <p className="text-[10px] text-olive uppercase tracking-wider mb-1">Assessment Notes</p>
                           <p className="text-xs text-cocoa/75 leading-relaxed italic">
                             {result.rag_match.llm_reasoning}
                           </p>

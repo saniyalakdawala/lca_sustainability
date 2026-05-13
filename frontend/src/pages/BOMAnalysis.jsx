@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useRef, useState, Component } from 'react'
 import { motion, AnimatePresence, useMotionValue, useTransform } from 'framer-motion'
 import useBOMAnalysis from '../hooks/useBOMAnalysis.js'
 import KPICard from '../components/ui/KPICard.jsx'
@@ -384,6 +384,30 @@ function AccordionSection({ title, open, onToggle, children }) {
   )
 }
 
+// ─── Error Boundary ──────────────────────────────────────────────────────────
+
+class DashboardErrorBoundary extends Component {
+  state = { crashed: false, msg: '' }
+  static getDerivedStateFromError(err) { return { crashed: true, msg: err.message } }
+  render() {
+    if (this.state.crashed) {
+      return (
+        <div className="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-center">
+          <p className="font-display font-bold text-cocoa mb-1">Something went wrong displaying the results.</p>
+          <p className="text-xs text-olive/70 font-mono">{this.state.msg}</p>
+          <button
+            className="mt-4 text-sm text-caramel underline"
+            onClick={() => this.setState({ crashed: false, msg: '' })}
+          >
+            Try again
+          </button>
+        </div>
+      )
+    }
+    return this.props.children
+  }
+}
+
 // ─── Dashboard ────────────────────────────────────────────────────────────────
 
 function Dashboard({ analysis, suggestions }) {
@@ -395,7 +419,7 @@ function Dashboard({ analysis, suggestions }) {
   const components = analysis.component_analysis || []
   const summary    = analysis.product_summary    || {}
   const charts     = analysis.charts             || {}
-  const narrative  = analysis.groq_narrative
+  const narrative  = typeof analysis.groq_narrative === 'string' ? analysis.groq_narrative : null
 
   const totalGHG = header.total_carbon_footprint || 0
 
@@ -427,9 +451,9 @@ function Dashboard({ analysis, suggestions }) {
           {[
             {
               label: 'Sustainability Score',
-              value: fmtScore(header.sustainability_score),
+              value: fmtScore(typeof header.sustainability_score === 'number' ? 100 - header.sustainability_score : null),
               unit: '/ 100',
-              accent: 'caramel',
+              accent: (100 - (header.sustainability_score || 0)) >= 40 ? 'forest' : 'wine',
             },
             {
               label: 'Letter Grade',
@@ -544,12 +568,15 @@ function Dashboard({ analysis, suggestions }) {
                       <div className="flex items-center gap-2">
                         <div className="w-14 bg-batter/50 rounded-full h-1.5 overflow-hidden flex-shrink-0">
                           <div
-                            className="h-full rounded-full bg-caramel"
-                            style={{ width: `${Math.min(c.impact_score || 0, 100)}%` }}
+                            className="h-full rounded-full"
+                            style={{
+                              width: `${Math.min(100 - (c.impact_score || 0), 100)}%`,
+                              background: (100 - (c.impact_score || 0)) >= 40 ? '#2d6a4f' : '#743014',
+                            }}
                           />
                         </div>
                         <span className="font-mono text-xs text-cocoa">
-                          {fmtScore(c.impact_score)}
+                          {fmtScore(typeof c.impact_score === 'number' ? 100 - c.impact_score : null)}
                         </span>
                       </div>
                     </td>
@@ -587,9 +614,9 @@ function Dashboard({ analysis, suggestions }) {
                   <GradeBadge grade={c.grade} size="sm" />
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
-                  <ScoreBar label="Criticality" value={c.score_breakdown?.criticality || 0} color="#743014" />
-                  <ScoreBar label="Toxicity"    value={c.score_breakdown?.toxicity    || 0} color="#84592B" />
-                  <ScoreBar label="GHG"         value={c.score_breakdown?.ghg         || 0} color="#9D9167" />
+                  <ScoreBar label="Low Criticality"  value={100 - (c.score_breakdown?.criticality || 0)} color="#2d6a4f" />
+                  <ScoreBar label="Low Toxicity"     value={100 - (c.score_breakdown?.toxicity    || 0)} color="#40916c" />
+                  <ScoreBar label="Low GHG"          value={100 - (c.score_breakdown?.ghg         || 0)} color="#52b788" />
                 </div>
                 <div className="grid grid-cols-3 gap-2 text-[11px] text-olive/70">
                   <span>Climate: <span className="font-mono text-cocoa">{fmtNumber(c.lca_impacts?.climate_change_kg_co2eq, 4)}</span></span>
@@ -645,13 +672,15 @@ function Dashboard({ analysis, suggestions }) {
       )}
 
       {/* ── 8. Groq Eco-Design Suggestions ───────────────────────────────── */}
-      {suggestions?.suggestions?.length > 0 && (
+      {Array.isArray(suggestions?.suggestions) && suggestions.suggestions.length > 0 && (
         <motion.section variants={sectionReveal} initial="hidden" whileInView="visible" viewport={{ once: true }}>
           <SectionTitle>Eco-Design Suggestions</SectionTitle>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {suggestions.suggestions.map((s, i) => {
-              const pColor = { high: '#743014', medium: '#84592B', low: '#9D9167' }[s.priority] || '#9D9167'
-              const pBg    = { high: '#fff0ee', medium: '#fdf8f0', low: '#f8f6f0' }[s.priority]  || '#f8f6f0'
+              if (!s || typeof s !== 'object') return null
+              const priority = typeof s.priority === 'string' ? s.priority : 'low'
+              const pColor = { high: '#743014', medium: '#84592B', low: '#9D9167' }[priority] || '#9D9167'
+              const pBg    = { high: '#fff0ee', medium: '#fdf8f0', low: '#f8f6f0' }[priority]  || '#f8f6f0'
               return (
                 <div
                   key={i}
@@ -659,16 +688,20 @@ function Dashboard({ analysis, suggestions }) {
                   style={{ backgroundColor: pBg }}
                 >
                   <div className="flex items-center justify-between mb-2">
-                    <span className="font-semibold text-cocoa text-sm">{s.component}</span>
+                    <span className="font-semibold text-cocoa text-sm">
+                      {typeof s.component === 'string' ? s.component : ''}
+                    </span>
                     <span
                       className="text-[10px] px-2 py-0.5 rounded-full capitalize font-semibold"
                       style={{ color: pColor, backgroundColor: `${pColor}1a` }}
                     >
-                      {s.priority}
+                      {priority}
                     </span>
                   </div>
-                  <p className="text-sm text-cocoa/80 leading-relaxed">{s.suggestion}</p>
-                  {s.impact_reduction_est && (
+                  <p className="text-sm text-cocoa/80 leading-relaxed">
+                    {typeof s.suggestion === 'string' ? s.suggestion : ''}
+                  </p>
+                  {s.impact_reduction_est && typeof s.impact_reduction_est === 'string' && (
                     <p className="text-xs text-olive mt-2 font-medium">
                       ↓ {s.impact_reduction_est}
                     </p>
@@ -680,10 +713,10 @@ function Dashboard({ analysis, suggestions }) {
         </motion.section>
       )}
 
-      {/* ── 9. RAG Match Provenance (collapsible) ────────────────────────── */}
+      {/* ── 9. Material Data Quality (collapsible) ───────────────────────── */}
       <motion.section variants={sectionReveal} initial="hidden" whileInView="visible" viewport={{ once: true }}>
         <AccordionSection
-          title="Material Match Provenance"
+          title="Material Data Quality"
           open={openAccordions['rag']}
           onToggle={() => toggle('rag')}
         >
@@ -692,7 +725,7 @@ function Dashboard({ analysis, suggestions }) {
               <table className="min-w-full text-xs">
                 <thead className="bg-batter/40">
                   <tr>
-                    {['Component', 'Process', 'Source', 'Similarity', 'Confidence', 'Synthetic'].map(h => (
+                    {['Component', 'Reference Process', 'Data Quality', 'Estimated'].map(h => (
                       <th
                         key={h}
                         className="px-3 py-2.5 text-left font-semibold text-olive/70 whitespace-nowrap"
@@ -712,16 +745,10 @@ function Dashboard({ analysis, suggestions }) {
                         {c.component}
                       </td>
                       <td
-                        className="px-3 py-2.5 text-cocoa/65 max-w-[200px] truncate"
+                        className="px-3 py-2.5 text-cocoa/65 max-w-[260px] truncate"
                         title={c.rag_match?.process}
                       >
-                        {c.rag_match?.process}
-                      </td>
-                      <td className="px-3 py-2.5 font-mono text-cocoa/55">
-                        {c.rag_match?.source}
-                      </td>
-                      <td className="px-3 py-2.5 font-mono text-cocoa">
-                        {fmtNumber(c.rag_match?.similarity, 4)}
+                        {c.rag_match?.process || '—'}
                       </td>
                       <td className="px-3 py-2.5">
                         <span
@@ -731,7 +758,7 @@ function Dashboard({ analysis, suggestions }) {
                             backgroundColor: `${confidenceColor(c.rag_match?.confidence)}1a`,
                           }}
                         >
-                          {c.rag_match?.confidence}
+                          {c.rag_match?.confidence || '—'}
                         </span>
                       </td>
                       <td className="px-3 py-2.5 text-center">
@@ -913,10 +940,19 @@ export default function BOMAnalysis() {
                 ← New Analysis
               </motion.button>
             </div>
-            <Dashboard analysis={analysis} suggestions={suggestions} />
+            <DashboardErrorBoundary>
+              <Dashboard analysis={analysis} suggestions={suggestions} />
+            </DashboardErrorBoundary>
           </motion.div>
         )}
       </div>
+
+      {/* Grade Advisor floating widget */}
+      <AnimatePresence>
+        {phase === 'results' && analysis && (
+          <GradeAdvisor key="grade-advisor" grade={analysis.dashboard_header?.letter_grade} />
+        )}
+      </AnimatePresence>
     </div>
   )
 }
