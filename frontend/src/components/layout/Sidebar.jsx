@@ -1,6 +1,7 @@
 import { motion, AnimatePresence } from 'framer-motion'
 import useBackendHealth from '../../hooks/useBackendHealth.js'
 import ScoreBar from '../ui/ScoreBar.jsx'
+import { useLanguage } from '../../contexts/LanguageContext.jsx'
 
 const WEIGHTS = [
   { label: 'Criticality', value: 30, color: '#74c69d' },
@@ -19,6 +20,7 @@ const SIDEBAR_BG = '#132d1e'
 
 export default function Sidebar({ open, onToggle }) {
   const { online, health } = useBackendHealth()
+  const { t } = useLanguage()
 
   return (
     <>
@@ -36,25 +38,25 @@ export default function Sidebar({ open, onToggle }) {
             <div className="flex flex-col gap-5 p-5 flex-1">
               {/* Engine status */}
               <div>
-                <p className="text-[9px] text-white/35 uppercase tracking-widest mb-2 font-semibold">Engine Status</p>
+                <p className="text-[9px] text-white/35 uppercase tracking-widest mb-2 font-semibold">{t('sidebar.engineStatus')}</p>
                 <div className="flex items-center gap-2">
                   <span
                     className="w-2.5 h-2.5 rounded-full flex-shrink-0 transition-colors"
                     style={{ backgroundColor: online ? '#4ade80' : '#f87171' }}
                   />
                   <span className="text-sm text-white/85 truncate font-medium">
-                    {online ? (health?.engine || 'Online') : 'Offline'}
+                    {online ? (health?.engine || t('sidebar.online')) : t('sidebar.offline')}
                   </span>
                 </div>
                 {online && health && (
                   <div className="mt-2 space-y-0.5 text-[10px] text-white/35">
-                    <div>Analysis Pipeline: {health.rag || '—'}</div>
-                    <div>AI Engine: {health.groq_ready ? '✓ Ready' : '— Not configured'}</div>
+                    <div>{t('sidebar.analysisPipeline')}: {health.rag || '—'}</div>
+                    <div>{t('sidebar.aiEngine')}: {health.groq_ready ? '✓ Ready' : '— Not configured'}</div>
                   </div>
                 )}
                 {!online && (
                   <p className="mt-1 text-[10px] text-red-400/60 leading-relaxed">
-                    Start backend: <span className="font-mono">uvicorn main:app</span>
+                    {t('sidebar.startBackend')} <span className="font-mono">uvicorn main:app</span>
                   </p>
                 )}
               </div>
@@ -63,7 +65,7 @@ export default function Sidebar({ open, onToggle }) {
 
               {/* Scoring weights */}
               <div>
-                <p className="text-[9px] text-white/35 uppercase tracking-widest mb-3 font-semibold">Scoring Weights</p>
+                <p className="text-[9px] text-white/35 uppercase tracking-widest mb-3 font-semibold">{t('sidebar.scoringWeights')}</p>
                 <div className="space-y-3">
                   {WEIGHTS.map(w => (
                     <ScoreBar key={w.label} label={w.label} value={w.value} color={w.color} />
@@ -76,17 +78,14 @@ export default function Sidebar({ open, onToggle }) {
 
               {/* About */}
               <div>
-                <p className="text-[9px] text-white/35 uppercase tracking-widest mb-2 font-semibold">About</p>
-                <p className="text-[11px] text-white/45 leading-relaxed">
-                  AI4LCA uses Ecoinvent-backed semantic matching and AI-powered analysis to score
-                  eBOM materials across GHG, toxicity, and critical-materials dimensions.
-                </p>
+                <p className="text-[9px] text-white/35 uppercase tracking-widest mb-2 font-semibold">{t('sidebar.about')}</p>
+                <p className="text-[11px] text-white/45 leading-relaxed">{t('sidebar.aboutText')}</p>
               </div>
             </div>
 
             {/* Grade scale */}
             <div className="p-4 border-t border-white/8 flex-shrink-0">
-              <p className="text-[9px] text-white/35 uppercase tracking-widest mb-2 font-semibold">Grade Scale</p>
+              <p className="text-[9px] text-white/35 uppercase tracking-widest mb-2 font-semibold">{t('sidebar.gradeScale')}</p>
               <div className="grid grid-cols-4 gap-1 mb-1">
                 {GRADES.map(([g, bg, color]) => (
                   <div key={g} className="rounded py-1.5 text-center" style={{ backgroundColor: bg }}>

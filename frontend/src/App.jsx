@@ -6,6 +6,8 @@ import Sidebar from './components/layout/Sidebar.jsx'
 import Landing from './pages/Landing.jsx'
 import BOMAnalysis from './pages/BOMAnalysis.jsx'
 import RAGSearch from './pages/RAGSearch.jsx'
+import ProductScanner from './pages/ProductScanner.jsx'
+import { LanguageProvider } from './contexts/LanguageContext.jsx'
 
 const pageVariants = {
   initial: { opacity: 0, y: 20 },
@@ -43,6 +45,7 @@ function AppShell() {
               <Route path="/" element={<Wrap><Landing /></Wrap>} />
               <Route path="/analyze" element={<Wrap><BOMAnalysis /></Wrap>} />
               <Route path="/material" element={<Wrap><RAGSearch /></Wrap>} />
+              <Route path="/scan" element={<Wrap><ProductScanner /></Wrap>} />
             </Routes>
           </AnimatePresence>
         </main>
@@ -53,8 +56,10 @@ function AppShell() {
 
 export default function App() {
   return (
-    <BrowserRouter>
-      <AppShell />
-    </BrowserRouter>
+    <LanguageProvider>
+      <BrowserRouter>
+        <AppShell />
+      </BrowserRouter>
+    </LanguageProvider>
   )
 }

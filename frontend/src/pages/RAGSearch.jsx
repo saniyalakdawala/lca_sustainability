@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import useRAGSearch from '../hooks/useRAGSearch.js'
+import { useLanguage } from '../contexts/LanguageContext.jsx'
 import KPICard from '../components/ui/KPICard.jsx'
 import GradeBadge from '../components/ui/GradeBadge.jsx'
 import ScoreBar from '../components/ui/ScoreBar.jsx'
@@ -26,6 +27,7 @@ export default function RAGSearch() {
   const [qty, setQty] = useState(1.0)
   const [stage, setStage] = useState('')
   const { loading, result, error, search, clear } = useRAGSearch()
+  const { t } = useLanguage()
 
   const handleSubmit = (e) => {
     e.preventDefault()
@@ -38,10 +40,8 @@ export default function RAGSearch() {
       <div className="max-w-[680px] mx-auto">
         <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }}>
           {/* Header */}
-          <h1 className="font-display text-2xl font-bold text-cocoa mb-1">Material Impact Score</h1>
-          <p className="text-sm text-olive mb-8">
-            Match a single material against Ecoinvent LCA data and calculate its full sustainability score.
-          </p>
+          <h1 className="font-display text-2xl font-bold text-cocoa mb-1">{t('material.pageTitle')}</h1>
+          <p className="text-sm text-olive mb-8">{t('material.pageSubtitle')}</p>
 
           {/* Search form */}
           <form
@@ -50,12 +50,12 @@ export default function RAGSearch() {
           >
             <div>
               <label className="block text-[10px] font-semibold text-olive uppercase tracking-widest mb-1.5">
-                Material Name
+                {t('material.materialName')}
               </label>
               <input
                 type="text"
                 className={inputCls}
-                placeholder="e.g. Lithium cobalt oxide, Aluminium, HDPE..."
+                placeholder={t('material.placeholder')}
                 value={material}
                 onChange={e => setMaterial(e.target.value)}
                 disabled={loading}
@@ -66,7 +66,7 @@ export default function RAGSearch() {
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <label className="block text-[10px] font-semibold text-olive uppercase tracking-widest mb-1.5">
-                  Quantity (kg)
+                  {t('material.quantity')}
                 </label>
                 <input
                   type="number"
@@ -80,7 +80,7 @@ export default function RAGSearch() {
               </div>
               <div>
                 <label className="block text-[10px] font-semibold text-olive uppercase tracking-widest mb-1.5">
-                  Lifecycle Stage
+                  {t('material.lifecycle')}
                 </label>
                 <select
                   className={inputCls}
@@ -88,7 +88,7 @@ export default function RAGSearch() {
                   onChange={e => setStage(e.target.value)}
                   disabled={loading}
                 >
-                  <option value="">Any stage</option>
+                  <option value="">{t('material.anyStage')}</option>
                   {LIFECYCLE_STAGES.map(s => (
                     <option key={s} value={s}>{s}</option>
                   ))}
@@ -104,9 +104,9 @@ export default function RAGSearch() {
               whileTap={{ scale: 0.98 }}
             >
               {loading ? (
-                <><LoadingSpinner size="sm" /><span>Calculating…</span></>
+                <><LoadingSpinner size="sm" /><span>{t('material.calculating')}</span></>
               ) : (
-                'Calculate Impact Score'
+                t('material.calculateBtn')
               )}
             </motion.button>
           </form>
@@ -132,19 +132,19 @@ export default function RAGSearch() {
                 <div className="flex items-start gap-3 bg-forest/5 border border-forest/20 rounded-xl px-4 py-3">
                   <span className="text-base flex-shrink-0 mt-0.5">ℹ️</span>
                   <p className="text-xs text-cocoa/70 leading-relaxed">
-                    <span className="font-semibold text-cocoa">Sustainability Score: higher is better.</span>{' '}
-                    100 = excellent sustainability performance.
-                    Grade A ≥ 70 · B 40–69 · C 20–39 · D &lt; 20
+                    <span className="font-semibold text-cocoa">{t('material.scoringNote')}</span>{' '}
+                    {t('material.scoringDesc')}{' '}
+                    {t('material.scoringScale')}
                   </p>
                 </div>
 
                 {/* KPI grid */}
                 <div className="grid grid-cols-2 gap-3">
                   {[
-                    { label: 'Grade', value: <GradeBadge grade={result.grade} size="lg" />, accent: 'caramel' },
-                    { label: 'Sustainability Score', value: fmtScore(typeof result.composite_score === 'number' ? 100 - result.composite_score : null), unit: '/ 100', accent: (100 - (result.composite_score || 0)) >= 40 ? 'forest' : 'wine' },
-                    { label: 'Hotspot', value: result.is_hotspot ? 'Yes ⚠' : 'No', accent: result.is_hotspot ? 'wine' : 'olive' },
-                    { label: 'GHG Score', value: fmtScore(typeof result.score_breakdown?.ghg === 'number' ? 100 - result.score_breakdown.ghg : null), unit: '/ 100', accent: (100 - (result.score_breakdown?.ghg || 0)) >= 40 ? 'forest' : 'wine' },
+                    { label: t('material.kpiGrade'),  value: <GradeBadge grade={result.grade} size="lg" />, accent: 'caramel' },
+                    { label: t('material.kpiScore'),  value: fmtScore(typeof result.composite_score === 'number' ? 100 - result.composite_score : null), unit: '/ 100', accent: (100 - (result.composite_score || 0)) >= 40 ? 'forest' : 'wine' },
+                    { label: t('material.kpiHotspot'), value: result.is_hotspot ? '⚠ Yes' : 'No', accent: result.is_hotspot ? 'wine' : 'olive' },
+                    { label: t('material.kpiGHG'),    value: fmtScore(typeof result.score_breakdown?.ghg === 'number' ? 100 - result.score_breakdown.ghg : null), unit: '/ 100', accent: (100 - (result.score_breakdown?.ghg || 0)) >= 40 ? 'forest' : 'wine' },
                   ].map((kpi, i) => (
                     <motion.div
                       key={kpi.label}
@@ -159,24 +159,24 @@ export default function RAGSearch() {
 
                 {/* Score breakdown bars */}
                 <div className="bg-white rounded-[12px] shadow-card border border-olive/20 p-5">
-                  <SectionTitle>Score Breakdown</SectionTitle>
-                  <p className="text-[10px] text-olive/60 mb-3">Higher bar = better performance in that dimension</p>
+                  <SectionTitle>{t('material.breakdown')}</SectionTitle>
+                  <p className="text-[10px] text-olive/60 mb-3">{t('material.breakdownNote')}</p>
                   <div className="space-y-4 mt-2">
-                    <ScoreBar label="Low Criticality"  value={100 - (result.score_breakdown?.criticality || 0)} color="#2d6a4f" />
-                    <ScoreBar label="Low Toxicity"     value={100 - (result.score_breakdown?.toxicity    || 0)} color="#40916c" />
-                    <ScoreBar label="Low GHG Emissions" value={100 - (result.score_breakdown?.ghg         || 0)} color="#52b788" />
+                    <ScoreBar label={t('material.lowCrit')} value={100 - (result.score_breakdown?.criticality || 0)} color="#2d6a4f" />
+                    <ScoreBar label={t('material.lowTox')}  value={100 - (result.score_breakdown?.toxicity    || 0)} color="#40916c" />
+                    <ScoreBar label={t('material.lowGHG')}  value={100 - (result.score_breakdown?.ghg         || 0)} color="#52b788" />
                   </div>
                 </div>
 
                 {/* LCA Impact Values */}
                 <div className="bg-white rounded-[12px] shadow-card border border-olive/20 p-5">
-                  <SectionTitle>LCA Impact Values</SectionTitle>
+                  <SectionTitle>{t('material.lcaImpact')}</SectionTitle>
                   <table className="w-full text-sm mt-2">
                     <tbody className="divide-y divide-olive/10">
                       {[
-                        ['Climate Change', `${fmtNumber(result.lca_impacts?.climate_change_kg_co2eq, 4)} kg CO2eq / kg`],
-                        ['Human Toxicity', fmtNumber(result.lca_impacts?.human_toxicity, 6)],
-                        ['Metal Depletion', `${fmtNumber(result.lca_impacts?.metal_depletion, 4)} kg Fe-eq / kg`],
+                        [t('material.climate'), `${fmtNumber(result.lca_impacts?.climate_change_kg_co2eq, 4)} kg CO2eq / kg`],
+                        [t('material.toxicity'), fmtNumber(result.lca_impacts?.human_toxicity, 6)],
+                        [t('material.metal'),   `${fmtNumber(result.lca_impacts?.metal_depletion, 4)} kg Fe-eq / kg`],
                       ].map(([label, value]) => (
                         <tr key={label}>
                           <td className="py-2 text-olive font-medium">{label}</td>
@@ -190,11 +190,11 @@ export default function RAGSearch() {
                 {/* LCA Reference Data card */}
                 {result.rag_match && (
                   <div className="bg-white rounded-[12px] shadow-card border border-olive/20 p-5">
-                    <SectionTitle>LCA Reference Data</SectionTitle>
+                    <SectionTitle>{t('material.lcaRef')}</SectionTitle>
                     <div className="space-y-2.5 mt-1">
-                      <Row label="Reference Process" value={result.rag_match.matched_process || result.rag_match.process} mono={false} />
+                      <Row label={t('material.refProcess')} value={result.rag_match.matched_process || result.rag_match.process} mono={false} />
                       <div className="flex justify-between items-center">
-                        <span className="text-xs text-olive">Data Quality</span>
+                        <span className="text-xs text-olive">{t('material.dataQuality')}</span>
                         <span
                           className="text-xs font-semibold px-2 py-0.5 rounded capitalize"
                           style={{
@@ -207,12 +207,12 @@ export default function RAGSearch() {
                       </div>
                       {result.rag_match.is_synthetic && (
                         <p className="text-xs text-amber-700 bg-amber-50 rounded-[6px] p-2">
-                          ⚠ Estimated values — this material was scored using proxy LCA data.
+                          {t('material.synthetic')}
                         </p>
                       )}
                       {result.rag_match.llm_reasoning && (
                         <div className="pt-2 border-t border-olive/10">
-                          <p className="text-[10px] text-olive uppercase tracking-wider mb-1">Assessment Notes</p>
+                          <p className="text-[10px] text-olive uppercase tracking-wider mb-1">{t('material.llmReasoning')}</p>
                           <p className="text-xs text-cocoa/75 leading-relaxed italic">
                             {result.rag_match.llm_reasoning}
                           </p>
@@ -225,7 +225,7 @@ export default function RAGSearch() {
                 {/* Groq suggestions */}
                 {result.groq_suggestions && (
                   <div className="bg-[#faf6ee] rounded-[12px] border-l-4 border-caramel p-5">
-                    <SectionTitle>Eco-Design Suggestions</SectionTitle>
+                    <SectionTitle>{t('material.ecoDesign')}</SectionTitle>
                     <p className="text-sm text-cocoa/80 leading-relaxed italic mt-1">
                       {result.groq_suggestions}
                     </p>
@@ -240,7 +240,6 @@ export default function RAGSearch() {
   )
 }
 
-/* Small helper row for key-value pairs */
 function Row({ label, value, mono = true }) {
   return (
     <div className="flex justify-between items-start gap-4">

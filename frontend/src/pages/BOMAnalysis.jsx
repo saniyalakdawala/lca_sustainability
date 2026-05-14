@@ -1,4 +1,6 @@
-import { useCallback, useRef, useState, Component } from 'react'
+import { useCallback, useEffect, useRef, useState, Component } from 'react'
+import { useLocation } from 'react-router-dom'
+import { useLanguage } from '../contexts/LanguageContext.jsx'
 import { motion, AnimatePresence, useMotionValue, useTransform } from 'framer-motion'
 import useBOMAnalysis from '../hooks/useBOMAnalysis.js'
 import KPICard from '../components/ui/KPICard.jsx'
@@ -132,6 +134,7 @@ function GradeAdvisor({ grade }) {
 function UploadZone({ onFile }) {
   const inputRef = useRef()
   const [dragOver, setDragOver] = useState(false)
+  const { t } = useLanguage()
 
   const handleDrop = useCallback(
     (e) => {
@@ -187,10 +190,10 @@ function UploadZone({ onFile }) {
           </motion.div>
 
           <h2 className="font-display text-2xl font-bold text-cocoa mb-2">
-            {dragOver ? 'Release to upload' : 'Drop your eBOM here'}
+            {dragOver ? t('bom.dropRelease') : t('bom.dropTitle')}
           </h2>
           <p className="text-sm text-olive mb-6">
-            {dragOver ? "We'll parse it instantly" : 'or click to browse · CSV files only'}
+            {dragOver ? t('bom.dropInstant') : t('bom.dropSubtitle')}
           </p>
 
           {/* CSV hint */}
@@ -205,16 +208,16 @@ function UploadZone({ onFile }) {
               </span>
             ))}
           </div>
-          <p className="text-[11px] text-olive/40 mt-3">Column names are detected automatically</p>
+          <p className="text-[11px] text-olive/40 mt-3">{t('bom.columnHint')}</p>
         </div>
       </motion.div>
 
       {/* Process hints */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         {[
-          { icon: '⬡', text: 'Parses any CSV structure' },
-          { icon: '↻', text: 'Matches materials to LCA data' },
-          { icon: '✦', text: 'Scores & grades every component' },
+          { icon: '⬡', text: t('bom.hint1') },
+          { icon: '↻', text: t('bom.hint2') },
+          { icon: '✦', text: t('bom.hint3') },
         ].map(({ icon, text }) => (
           <div key={text}
             className="flex items-center gap-2.5 px-4 py-3 rounded-xl border border-olive/15 bg-white/60"
@@ -231,6 +234,7 @@ function UploadZone({ onFile }) {
 // ─── CSV Preview ─────────────────────────────────────────────────────────────
 
 function CSVPreview({ csvPreview, file, onRun }) {
+  const { t } = useLanguage()
   return (
     <motion.div
       initial={{ opacity: 0, y: 16 }}
@@ -244,6 +248,7 @@ function CSVPreview({ csvPreview, file, onRun }) {
             <p className="text-xs text-olive mt-0.5">
               {csvPreview.rows} rows · {csvPreview.cols} columns
             </p>
+
           </div>
           <span className="text-xs font-mono px-2 py-1 bg-batter/50 text-caramel rounded-[6px] border border-batter">
             CSV
@@ -292,7 +297,7 @@ function CSVPreview({ csvPreview, file, onRun }) {
         whileHover={{ scale: 1.01, boxShadow: '0 6px 24px rgba(116,48,20,0.32)' }}
         whileTap={{ scale: 0.98 }}
       >
-        Run Sustainability Analysis
+        {t('bom.runButton')}
       </motion.button>
     </motion.div>
   )
@@ -301,6 +306,7 @@ function CSVPreview({ csvPreview, file, onRun }) {
 // ─── Loading Steps ────────────────────────────────────────────────────────────
 
 function LoadingSteps({ steps, currentStep }) {
+  const { t } = useLanguage()
   return (
     <motion.div
       initial={{ opacity: 0 }}
@@ -309,7 +315,7 @@ function LoadingSteps({ steps, currentStep }) {
     >
       <LoadingSpinner size="lg" />
       <p className="font-display text-xl font-semibold text-cocoa mt-6 mb-8">
-        Analysing eBOM…
+        {t('bom.analysingTitle')}
       </p>
       <div className="w-full max-w-[360px] space-y-2.5">
         {steps.map((step, i) => {
@@ -412,6 +418,7 @@ class DashboardErrorBoundary extends Component {
 
 function Dashboard({ analysis, suggestions }) {
   const [openAccordions, setOpenAccordions] = useState({})
+  const { t } = useLanguage()
   const toggle = key => setOpenAccordions(p => ({ ...p, [key]: !p[key] }))
 
   const header     = analysis.dashboard_header   || {}
@@ -450,23 +457,23 @@ function Dashboard({ analysis, suggestions }) {
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           {[
             {
-              label: 'Sustainability Score',
+              label: t('bom.kpiScore'),
               value: fmtScore(typeof header.sustainability_score === 'number' ? 100 - header.sustainability_score : null),
               unit: '/ 100',
               accent: (100 - (header.sustainability_score || 0)) >= 40 ? 'forest' : 'wine',
             },
             {
-              label: 'Letter Grade',
+              label: t('bom.kpiGrade'),
               value: <GradeBadge grade={header.letter_grade} size="lg" />,
               accent: 'caramel',
             },
             {
-              label: 'Total Carbon Footprint',
+              label: t('bom.kpiCarbon'),
               value: fmtCO2(header.total_carbon_footprint),
               accent: 'wine',
             },
             {
-              label: 'Dominant Hotspot',
+              label: t('bom.kpiHotspot'),
               value: header.dominant_hotspot || '—',
               accent: 'olive',
             },
@@ -482,7 +489,7 @@ function Dashboard({ analysis, suggestions }) {
       {narrative && (
         <motion.section variants={sectionReveal} initial="hidden" whileInView="visible" viewport={{ once: true }}>
           <div className="bg-[#faf6ee] rounded-[12px] border-l-4 border-caramel p-5">
-            <SectionTitle>AI Sustainability Assessment</SectionTitle>
+            <SectionTitle>{t('bom.aiAssessment')}</SectionTitle>
             <p className="text-sm text-cocoa/80 leading-relaxed italic mt-1">{narrative}</p>
           </div>
         </motion.section>
@@ -491,7 +498,7 @@ function Dashboard({ analysis, suggestions }) {
       {/* ── 3. Multi-dimensional radar strip ─────────────────────────────── */}
       {Object.keys(radar).length > 0 && (
         <motion.section variants={sectionReveal} initial="hidden" whileInView="visible" viewport={{ once: true }}>
-          <SectionTitle>Multi-Dimensional Impact</SectionTitle>
+          <SectionTitle>{t('bom.multiDim')}</SectionTitle>
           <RadarStrip data={radar} />
         </motion.section>
       )}
@@ -500,11 +507,11 @@ function Dashboard({ analysis, suggestions }) {
       <motion.section variants={sectionReveal} initial="hidden" whileInView="visible" viewport={{ once: true }}>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div className="bg-white rounded-[12px] shadow-card border border-olive/20 p-5">
-            <SectionTitle>Component Impact Scores</SectionTitle>
+            <SectionTitle>{t('bom.componentImpact')}</SectionTitle>
             <ImpactBarChart data={impactChartData} />
           </div>
           <div className="bg-white rounded-[12px] shadow-card border border-olive/20 p-5">
-            <SectionTitle>GHG Emissions by Component</SectionTitle>
+            <SectionTitle>{t('bom.ghgByComponent')}</SectionTitle>
             <GHGBarChart data={ghgChartData} />
           </div>
         </div>
@@ -513,7 +520,7 @@ function Dashboard({ analysis, suggestions }) {
       {Object.keys(radar).length > 0 && (
         <motion.section variants={sectionReveal} initial="hidden" whileInView="visible" viewport={{ once: true }}>
           <div className="bg-white rounded-[12px] shadow-card border border-olive/20 p-5">
-            <SectionTitle>Impact Radar</SectionTitle>
+            <SectionTitle>{t('bom.impactRadar')}</SectionTitle>
             <RadarChartComponent data={radar} />
           </div>
         </motion.section>
@@ -522,14 +529,14 @@ function Dashboard({ analysis, suggestions }) {
       {/* ── 5. Component analysis table ──────────────────────────────────── */}
       <motion.section variants={sectionReveal} initial="hidden" whileInView="visible" viewport={{ once: true }}>
         <SectionTitle subtitle={`${components.length} components · ${summary.total_items || components.length} items`}>
-          Component-Level Analysis
+          {t('bom.componentAnalysis')}
         </SectionTitle>
         <div className="rounded-[12px] border border-olive/20 overflow-hidden shadow-card">
           <div className="overflow-x-auto">
             <table className="min-w-full text-sm">
               <thead className="sticky top-0 z-10 bg-batter/80 backdrop-blur-sm">
                 <tr>
-                  {['Component', 'Weight %', 'Materials', 'GHG Share %', 'Impact Score', 'Grade', 'Flag'].map(h => (
+                  {[t('bom.colComponent'), t('bom.colWeight'), t('bom.colMaterials'), t('bom.colGHG'), t('bom.colImpact'), t('bom.colGrade'), t('bom.colFlag')].map(h => (
                     <th
                       key={h}
                       className="px-4 py-3 text-left text-[10px] font-semibold text-olive/80 uppercase tracking-wide whitespace-nowrap"
@@ -599,7 +606,7 @@ function Dashboard({ analysis, suggestions }) {
       {/* ── 6. Detailed LCA & Score Breakdown (collapsible) ──────────────── */}
       <motion.section variants={sectionReveal} initial="hidden" whileInView="visible" viewport={{ once: true }}>
         <AccordionSection
-          title="Detailed LCA & Score Breakdown"
+          title={t('bom.detailedLCA')}
           open={openAccordions['lca']}
           onToggle={() => toggle('lca')}
         >
@@ -632,8 +639,8 @@ function Dashboard({ analysis, suggestions }) {
       {/* ── 7. Hotspot Analysis ───────────────────────────────────────────── */}
       {hotspots.length > 0 && (
         <motion.section variants={sectionReveal} initial="hidden" whileInView="visible" viewport={{ once: true }}>
-          <SectionTitle subtitle="Components contributing &gt;20% of total GHG">
-            Hotspot Analysis
+          <SectionTitle subtitle={t('bom.hotspotSub')}>
+            {t('bom.hotspotAnalysis')}
           </SectionTitle>
           <div className="space-y-4">
             {hotspots.map(c => (
@@ -674,7 +681,7 @@ function Dashboard({ analysis, suggestions }) {
       {/* ── 8. Groq Eco-Design Suggestions ───────────────────────────────── */}
       {Array.isArray(suggestions?.suggestions) && suggestions.suggestions.length > 0 && (
         <motion.section variants={sectionReveal} initial="hidden" whileInView="visible" viewport={{ once: true }}>
-          <SectionTitle>Eco-Design Suggestions</SectionTitle>
+          <SectionTitle>{t('bom.ecoDesign')}</SectionTitle>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {suggestions.suggestions.map((s, i) => {
               if (!s || typeof s !== 'object') return null
@@ -716,7 +723,7 @@ function Dashboard({ analysis, suggestions }) {
       {/* ── 9. Material Data Quality (collapsible) ───────────────────────── */}
       <motion.section variants={sectionReveal} initial="hidden" whileInView="visible" viewport={{ once: true }}>
         <AccordionSection
-          title="Material Data Quality"
+          title={t('bom.matchProvenance')}
           open={openAccordions['rag']}
           onToggle={() => toggle('rag')}
         >
@@ -780,7 +787,7 @@ function Dashboard({ analysis, suggestions }) {
       {/* ── 10. 2×2 Impact Matrix (collapsible, base64 PNG from backend) ─── */}
       <motion.section variants={sectionReveal} initial="hidden" whileInView="visible" viewport={{ once: true }}>
         <AccordionSection
-          title="2×2 Impact Matrix"
+          title={t('bom.impactMatrix')}
           open={openAccordions['matrix']}
           onToggle={() => toggle('matrix')}
         >
@@ -823,7 +830,7 @@ function Dashboard({ analysis, suggestions }) {
           whileHover={{ scale: 1.02 }}
           whileTap={{ scale: 0.97 }}
         >
-          ↓ Download Analysis JSON
+          {t('bom.downloadJSON')}
         </motion.button>
       </div>
     </div>
@@ -835,9 +842,19 @@ function Dashboard({ analysis, suggestions }) {
 export default function BOMAnalysis() {
   const {
     phase, file, csvPreview, analysis, suggestions,
-    loadingStep, error, steps,
-    previewCSV, runAnalysis, reset,
+    loadingStep, error,
+    previewCSV, runAnalysis, reset, loadExternalAnalysis,
   } = useBOMAnalysis()
+  const { t } = useLanguage()
+  const location = useLocation()
+  const steps = [t('bom.step1'), t('bom.step2'), t('bom.step3'), t('bom.step4')]
+
+  // When navigated from ProductScanner with pre-analysed data, jump straight to results
+  useEffect(() => {
+    if (location.state?.analysis) {
+      loadExternalAnalysis(location.state.analysis, location.state.suggestions)
+    }
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="min-h-screen px-4 py-8 lg:px-10 lg:py-10">
@@ -856,11 +873,9 @@ export default function BOMAnalysis() {
             />
             <div>
               <h1 className="font-display text-2xl lg:text-3xl font-bold text-cocoa leading-tight">
-                eBOM Sustainability Analysis
+                {t('bom.pageTitle')}
               </h1>
-              <p className="text-sm text-olive mt-0.5">
-                Upload a Bill of Materials CSV · full lifecycle impact scored and graded per component.
-              </p>
+              <p className="text-sm text-olive mt-0.5">{t('bom.pageSubtitle')}</p>
             </div>
           </div>
         </motion.div>
@@ -897,17 +912,16 @@ export default function BOMAnalysis() {
                   </div>
                   <div className="flex-1">
                     <h3 className="font-display font-bold text-cocoa mb-1">
-                      Analysis engine not running
+                      {t('bom.engineOff')}
                     </h3>
                     <p className="text-sm text-olive mb-4 leading-relaxed">
-                      The backend service needs to be started before running an analysis.
-                      Open a terminal in the project root and run:
+                      {t('bom.engineMsg')}
                     </p>
                     <code className="block text-xs font-mono bg-cocoa text-batter/90 px-4 py-3 rounded-xl mb-3">
                       uvicorn main:app --reload --host 127.0.0.1 --port 8000
                     </code>
                     <p className="text-xs text-olive/60">
-                      Then come back and run your analysis — the engine will be ready at{' '}
+                      {t('bom.engineReady')}{' '}
                       <span className="font-mono">http://127.0.0.1:8000</span>
                     </p>
                   </div>
@@ -920,7 +934,7 @@ export default function BOMAnalysis() {
               onClick={reset}
               className="text-sm text-caramel underline hover:no-underline"
             >
-              ← Upload a different file
+              {t('bom.uploadDifferent')}
             </button>
           </motion.div>
         )}
@@ -929,7 +943,7 @@ export default function BOMAnalysis() {
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.4 }}>
             <div className="flex items-center justify-between mb-6">
               <p className="text-xs text-olive">
-                Analysis complete · {analysis.product_summary?.total_items || 0} components scored
+                {t('bom.complete')} · {analysis.product_summary?.total_items || 0} {t('bom.scored')}
               </p>
               <motion.button
                 onClick={reset}
@@ -937,7 +951,7 @@ export default function BOMAnalysis() {
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.97 }}
               >
-                ← New Analysis
+                {t('bom.newAnalysis')}
               </motion.button>
             </div>
             <DashboardErrorBoundary>

@@ -1,5 +1,6 @@
 import { useState, useCallback } from 'react'
 import { uploadBOM, getEcoDesignSuggestions } from '../utils/api.js'
+import { useLanguage } from '../contexts/LanguageContext.jsx'
 
 export const STEPS = [
   'Parsing & reading your CSV',
@@ -16,6 +17,7 @@ export default function useBOMAnalysis() {
   const [suggestions, setSuggestions] = useState(null)
   const [loadingStep, setLoadingStep] = useState(0)
   const [error, setError] = useState(null)
+  const { lang } = useLanguage()
 
   const previewCSV = useCallback(async (f) => {
     setFile(f)
@@ -28,20 +30,23 @@ export default function useBOMAnalysis() {
         return Object.fromEntries(rawHeaders.map((h, i) => [h, vals[i] ?? '']))
       })
       setCsvPreview({ rows: lines.length - 1, cols: rawHeaders.length, headers: rawHeaders, sample })
-      setPhase('preview') // set AFTER csvPreview is ready — prevents null crash in CSVPreview
+      setPhase('preview')
     } catch {
       setError('Could not read the file. Please check it is a valid CSV.')
       setPhase('error')
     }
   }, [])
 
-  const runAnalysis = useCallback(async () => {
-    if (!file) return
+  const runAnalysis = useCallback(async (overrideFile) => {
+    // overrideFile can be a click SyntheticEvent when called via onClick={runAnalysis}
+    const target = (overrideFile instanceof File || overrideFile instanceof Blob)
+      ? overrideFile
+      : file
+    if (!target) return
     setPhase('loading')
     setLoadingStep(0)
     setError(null)
 
-    // Advance steps visually while the real request is in flight
     const timers = [
       setTimeout(() => setLoadingStep(1), 900),
       setTimeout(() => setLoadingStep(2), 2500),
@@ -49,26 +54,32 @@ export default function useBOMAnalysis() {
     ]
 
     try {
-      const { data } = await uploadBOM(file)
+      const { data } = await uploadBOM(target, lang)
       timers.forEach(clearTimeout)
       setLoadingStep(3)
 
-      await new Promise(r => setTimeout(r, 500)) // let "Complete" step render
+      await new Promise(r => setTimeout(r, 500))
       setAnalysis(data)
       setPhase('results')
 
-      // Non-critical: fetch structured eco-design suggestions asynchronously
       if (data.component_analysis?.length) {
-        getEcoDesignSuggestions(data.component_analysis)
+        getEcoDesignSuggestions(data.component_analysis, lang)
           .then(({ data: sug }) => setSuggestions(sug))
-          .catch(() => {}) // suggestions are optional
+          .catch(() => {})
       }
     } catch (err) {
       timers.forEach(clearTimeout)
       setError(err.response?.data?.detail || err.message || 'Analysis failed')
       setPhase('error')
     }
-  }, [file])
+  }, [file, lang])
+
+  // Used by ProductScanner to inject pre-computed analysis and skip straight to results
+  const loadExternalAnalysis = useCallback((data, externalSuggestions) => {
+    setAnalysis(data)
+    setSuggestions(externalSuggestions || null)
+    setPhase('results')
+  }, [])
 
   const reset = useCallback(() => {
     setPhase('idle')
@@ -83,6 +94,6 @@ export default function useBOMAnalysis() {
   return {
     phase, file, csvPreview, analysis, suggestions,
     loadingStep, error, steps: STEPS,
-    previewCSV, runAnalysis, reset,
+    previewCSV, runAnalysis, reset, loadExternalAnalysis,
   }
 }

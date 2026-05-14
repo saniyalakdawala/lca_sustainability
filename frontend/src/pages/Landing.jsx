@@ -1,8 +1,8 @@
 import { useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { motion, useMotionValue, useTransform, useMotionTemplate } from 'framer-motion'
+import { useLanguage } from '../contexts/LanguageContext.jsx'
 
-// ── Ambient orb ──────────────────────────────────────────────────────────────
 function Orb({ size, style, dur = 8, delay = 0 }) {
   return (
     <motion.div
@@ -14,7 +14,6 @@ function Orb({ size, style, dur = 8, delay = 0 }) {
   )
 }
 
-// ── Character data ───────────────────────────────────────────────────────────
 const CHARACTERS = [
   { id: 'cirq',  name: 'CIRQ',  glow: '#c89050' },
   { id: 'lumi',  name: 'LUMI',  glow: '#52b788' },
@@ -23,7 +22,6 @@ const CHARACTERS = [
   { id: 'terra', name: 'TERRA', glow: '#c0874a' },
 ]
 
-// ── 3D tilt card ─────────────────────────────────────────────────────────────
 function CharacterCard({ char, index }) {
   const ref = useRef(null)
   const x = useMotionValue(0)
@@ -59,14 +57,12 @@ function CharacterCard({ char, index }) {
         transition={{ type: 'spring', stiffness: 240, damping: 20 }}
         className="relative cursor-pointer select-none"
       >
-        {/* Drop shadow / glow */}
         <motion.div
           className="absolute -inset-2 rounded-3xl blur-xl"
           style={{ background: char.glow, opacity: 0.0 }}
           whileHover={{ opacity: 0.28 }}
           transition={{ duration: 0.3 }}
         />
-        {/* The character image IS the card — its design is baked in */}
         <div className="relative">
           <img
             src={`/characters/${char.id}.png`}
@@ -75,7 +71,6 @@ function CharacterCard({ char, index }) {
             draggable={false}
             style={{ borderRadius: '18px' }}
           />
-          {/* Sheen overlay */}
           <motion.div
             className="absolute inset-0 pointer-events-none"
             style={{ background: sheen, borderRadius: '18px' }}
@@ -86,7 +81,6 @@ function CharacterCard({ char, index }) {
   )
 }
 
-// ── Feature pill ─────────────────────────────────────────────────────────────
 function FeatureCard({ icon, title, body, delay }) {
   return (
     <motion.div
@@ -109,12 +103,20 @@ function FeatureCard({ icon, title, body, delay }) {
   )
 }
 
-// ── Landing ───────────────────────────────────────────────────────────────────
 export default function Landing() {
+  const { t } = useLanguage()
+
+  const GRADES = [
+    { g: 'A', label: t('landing.gA'), range: '≥ 70', bg: '#d4f0d8', color: '#1a6b2e' },
+    { g: 'B', label: t('landing.gB'), range: '40–69', bg: '#fef3cd', color: '#7a5c00' },
+    { g: 'C', label: t('landing.gC'), range: '20–39', bg: '#ffe0cc', color: '#883a00' },
+    { g: 'D', label: t('landing.gD'), range: '< 20',  bg: '#ffd5d5', color: '#8b0000' },
+  ]
+
   return (
     <div className="min-h-screen">
 
-      {/* ── HERO ──────────────────────────────────────────────────────────── */}
+      {/* ── HERO ──────────────────────────────────────────────────────────────── */}
       <section
         className="relative flex flex-col items-center justify-center min-h-screen overflow-hidden"
         style={{ background: 'linear-gradient(140deg, #061306 0%, #0c2214 50%, #081a1a 100%)' }}
@@ -124,18 +126,16 @@ export default function Landing() {
         <Orb size={320} dur={9}  delay={1.5} style={{ background: '#52b788', top: '35%',   right: '10%', opacity: 0.12 }} />
         <Orb size={220} dur={11} delay={3}   style={{ background: '#2d6a4f', top: '60%',   left: '5%',   opacity: 0.15 }} />
 
-        {/* Grid texture */}
         <div
           className="absolute inset-0 opacity-[0.025]"
           style={{
-            backgroundImage:
-              'linear-gradient(rgba(255,255,255,.6) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.6) 1px,transparent 1px)',
+            backgroundImage: 'linear-gradient(rgba(255,255,255,.6) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.6) 1px,transparent 1px)',
             backgroundSize: '64px 64px',
           }}
         />
 
         <div className="relative z-10 text-center px-6 max-w-4xl mx-auto">
-          {/* Pill badge */}
+          {/* Badge */}
           <motion.div
             initial={{ opacity: 0, y: -12 }}
             animate={{ opacity: 1, y: 0 }}
@@ -144,7 +144,7 @@ export default function Landing() {
             style={{ borderColor: 'rgba(64,145,108,0.5)', background: 'rgba(64,145,108,0.12)', color: '#74c69d' }}
           >
             <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: '#74c69d' }} />
-            AI4LCA
+            {t('landing.badge')}
           </motion.div>
 
           {/* Headline */}
@@ -158,17 +158,17 @@ export default function Landing() {
               className="font-sans font-semibold uppercase tracking-[0.28em] text-white/40 mb-3"
               style={{ fontSize: 'clamp(0.65rem, 1.5vw, 0.85rem)' }}
             >
-              AI Powered
+              {t('landing.powered')}
             </p>
             <h1
               className="font-display font-bold leading-[1.0]"
               style={{ fontSize: 'clamp(2.8rem, 7vw, 5.8rem)' }}
             >
-              <span style={{ color: '#52b788' }}>Sustainability</span>
+              <span style={{ color: '#52b788' }}>{t('landing.headline1')}</span>
               <br />
-              <span className="text-white">Intelligence</span>
+              <span className="text-white">{t('landing.headline2')}</span>
               <br />
-              <span className="text-white">Engine</span>
+              <span className="text-white">{t('landing.headline3')}</span>
             </h1>
           </motion.div>
 
@@ -180,11 +180,10 @@ export default function Landing() {
             className="text-base md:text-lg max-w-2xl mx-auto leading-relaxed mb-10"
             style={{ color: 'rgba(255,255,255,0.48)' }}
           >
-            Analyse your product's environmental DNA. Every material. Every lifecycle stage.
-            Every impact — scored, graded, and ready to optimise.
+            {t('landing.subtitle')}
           </motion.p>
 
-          {/* Buttons */}
+          {/* CTA buttons */}
           <motion.div
             initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
@@ -198,7 +197,7 @@ export default function Landing() {
                 whileHover={{ scale: 1.04, boxShadow: '0 8px 36px rgba(45,106,79,0.6)' }}
                 whileTap={{ scale: 0.97 }}
               >
-                Analyse Your eBOM →
+                {t('landing.ctaPrimary')}
               </motion.button>
             </Link>
             <Link to="/material">
@@ -213,7 +212,7 @@ export default function Landing() {
                 whileHover={{ scale: 1.02, background: 'rgba(255,255,255,0.1)' }}
                 whileTap={{ scale: 0.97 }}
               >
-                Search Materials
+                {t('landing.ctaSecondary')}
               </motion.button>
             </Link>
           </motion.div>
@@ -225,14 +224,16 @@ export default function Landing() {
             transition={{ delay: 0.7 }}
             className="flex flex-wrap justify-center gap-10 mt-20"
           >
-            {[['10,000+', 'LCA Processes'], ['5', 'Impact Dimensions'], ['4-Tier', 'Grade System']].map(
-              ([v, l]) => (
-                <div key={l} className="text-center">
-                  <div className="font-display text-2xl font-bold" style={{ color: 'rgba(255,255,255,0.7)' }}>{v}</div>
-                  <div className="text-[11px] uppercase tracking-widest mt-1" style={{ color: 'rgba(255,255,255,0.28)' }}>{l}</div>
-                </div>
-              ),
-            )}
+            {[
+              [t('landing.stat1v'), t('landing.stat1l')],
+              [t('landing.stat2v'), t('landing.stat2l')],
+              [t('landing.stat3v'), t('landing.stat3l')],
+            ].map(([v, l]) => (
+              <div key={l} className="text-center">
+                <div className="font-display text-2xl font-bold" style={{ color: 'rgba(255,255,255,0.7)' }}>{v}</div>
+                <div className="text-[11px] uppercase tracking-widest mt-1" style={{ color: 'rgba(255,255,255,0.28)' }}>{l}</div>
+              </div>
+            ))}
           </motion.div>
         </div>
 
@@ -250,7 +251,7 @@ export default function Landing() {
         </motion.div>
       </section>
 
-      {/* ── CHARACTERS ────────────────────────────────────────────────────── */}
+      {/* ── CHARACTERS ────────────────────────────────────────────────────────── */}
       <section className="py-24 bg-[#f0f7f3]">
         <div className="max-w-screen-xl mx-auto px-4 md:px-8">
           <div className="text-center mb-14">
@@ -261,7 +262,7 @@ export default function Landing() {
               className="text-xs font-semibold uppercase tracking-widest mb-3"
               style={{ color: '#2d6a4f' }}
             >
-              Meet the Characters
+              {t('landing.charBadge')}
             </motion.p>
             <motion.h2
               initial={{ opacity: 0, y: 16 }}
@@ -270,7 +271,7 @@ export default function Landing() {
               transition={{ duration: 0.55 }}
               className="font-display text-4xl md:text-5xl font-bold text-cocoa mb-4"
             >
-              Every material tells a story
+              {t('landing.charHeadline')}
             </motion.h2>
             <motion.p
               initial={{ opacity: 0, y: 10 }}
@@ -279,12 +280,9 @@ export default function Landing() {
               transition={{ duration: 0.5, delay: 0.1 }}
               className="text-base text-olive max-w-lg mx-auto leading-relaxed"
             >
-              From exemplary green design to critical environmental impact — our engine reveals
-              the true character behind every component.
+              {t('landing.charSubtitle')}
             </motion.p>
           </div>
-
-          {/* Cards grid — images are self-contained card designs */}
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 md:gap-5 max-w-5xl mx-auto">
             {CHARACTERS.map((char, i) => (
               <CharacterCard key={char.id} char={char} index={i} />
@@ -293,7 +291,7 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* ── HOW IT WORKS ──────────────────────────────────────────────────── */}
+      {/* ── HOW IT WORKS ──────────────────────────────────────────────────────── */}
       <section className="py-20 bg-white">
         <div className="max-w-5xl mx-auto px-4 md:px-8">
           <div className="text-center mb-12">
@@ -303,7 +301,7 @@ export default function Landing() {
               viewport={{ once: true }}
               className="font-display text-3xl md:text-4xl font-bold text-cocoa mb-3"
             >
-              How it works
+              {t('landing.howBadge')}
             </motion.h2>
             <motion.p
               initial={{ opacity: 0 }}
@@ -312,24 +310,18 @@ export default function Landing() {
               transition={{ delay: 0.1 }}
               className="text-sm text-olive max-w-md mx-auto"
             >
-              Three steps from spreadsheet to sustainability intelligence.
+              {t('landing.howSubtitle')}
             </motion.p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            <FeatureCard icon="⬡" delay={0}
-              title="Upload Your eBOM"
-              body="Drop in your engineering bill of materials as a CSV. Column names are detected automatically." />
-            <FeatureCard icon="↻" delay={0.1}
-              title="LCA Matching"
-              body="Each material is matched against 10,000+ lifecycle assessment processes using semantic similarity." />
-            <FeatureCard icon="✦" delay={0.2}
-              title="Eco-Design Insights"
-              body="Get scored, graded, and actionable eco-design recommendations for every component in seconds." />
+            <FeatureCard icon="⬡" delay={0}   title={t('landing.f1Title')} body={t('landing.f1Body')} />
+            <FeatureCard icon="↻" delay={0.1}  title={t('landing.f2Title')} body={t('landing.f2Body')} />
+            <FeatureCard icon="✦" delay={0.2}  title={t('landing.f3Title')} body={t('landing.f3Body')} />
           </div>
         </div>
       </section>
 
-      {/* ── GRADE SCALE ───────────────────────────────────────────────────── */}
+      {/* ── GRADE SCALE ───────────────────────────────────────────────────────── */}
       <section className="py-16 bg-[#eaf4ef]">
         <div className="max-w-2xl mx-auto px-4 text-center">
           <motion.h3
@@ -338,15 +330,10 @@ export default function Landing() {
             viewport={{ once: true }}
             className="font-display text-2xl font-bold text-cocoa mb-8"
           >
-            Four-Tier Sustainability Grade Scale
+            {t('landing.gradeTitle')}
           </motion.h3>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-            {[
-              { g: 'A', label: 'Low Impact',      range: '≤ 30', bg: '#d4f0d8', color: '#1a6b2e' },
-              { g: 'B', label: 'Medium Impact',   range: '31–60', bg: '#fef3cd', color: '#7a5c00' },
-              { g: 'C', label: 'High Impact',     range: '61–80', bg: '#ffe0cc', color: '#883a00' },
-              { g: 'D', label: 'Critical Impact', range: '> 80',  bg: '#ffd5d5', color: '#8b0000' },
-            ].map((item, i) => (
+            {GRADES.map((item, i) => (
               <motion.div
                 key={item.g}
                 initial={{ opacity: 0, y: 14 }}
@@ -365,7 +352,7 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* ── CTA ───────────────────────────────────────────────────────────── */}
+      {/* ── CTA ───────────────────────────────────────────────────────────────── */}
       <section
         className="py-28 relative overflow-hidden"
         style={{ background: 'linear-gradient(135deg,#1b4332 0%,#2d6a4f 55%,#163a2b 100%)' }}
@@ -383,7 +370,7 @@ export default function Landing() {
             viewport={{ once: true }}
             className="font-display text-4xl md:text-5xl font-bold text-white mb-5 leading-tight"
           >
-            Ready to analyse your product?
+            {t('landing.ctaHeadline')}
           </motion.h2>
           <motion.p
             initial={{ opacity: 0, y: 14 }}
@@ -393,8 +380,7 @@ export default function Landing() {
             className="text-base leading-relaxed mb-10"
             style={{ color: 'rgba(255,255,255,0.52)' }}
           >
-            Upload your eBOM and get a complete environmental impact report — material by material,
-            stage by stage.
+            {t('landing.ctaBody')}
           </motion.p>
           <motion.div
             initial={{ opacity: 0, y: 14 }}
@@ -409,7 +395,7 @@ export default function Landing() {
                 whileHover={{ scale: 1.05, boxShadow: '0 14px 44px rgba(255,255,255,0.28)' }}
                 whileTap={{ scale: 0.97 }}
               >
-                Start Your eBOM Analysis →
+                {t('landing.ctaButton')}
               </motion.button>
             </Link>
           </motion.div>

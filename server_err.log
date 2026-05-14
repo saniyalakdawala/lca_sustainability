@@ -1,0 +1,24 @@
+INFO:     Started server process [37592]
+INFO:     Waiting for application startup.
+2026-05-14 04:42:38,351 [INFO] main: \U0001f680 Starting Sustainability Intelligence Engine...
+2026-05-14 04:42:39,168 [INFO] startup: Groq client ready. Models: llama-3.3-70b-versatile / llama-3.3-70b-versatile
+2026-05-14 04:42:39,200 [INFO] startup: LCA datasets loaded: bottles=508 | rag_full=495 | usda=65477 | openlca=91472
+2026-05-14 04:42:43,289 [INFO] sentence_transformers.SentenceTransformer: Load pretrained SentenceTransformer: sentence-transformers/all-MiniLM-L6-v2
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1778713968.052847   20812 port.cc:153] oneDNN custom operations are on. You may see slightly different numerical results due to floating-point round-off errors from different computation orders. To turn them off, set the environment variable `TF_ENABLE_ONEDNN_OPTS=0`.
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1778713971.022942   20812 port.cc:153] oneDNN custom operations are on. You may see slightly different numerical results due to floating-point round-off errors from different computation orders. To turn them off, set the environment variable `TF_ENABLE_ONEDNN_OPTS=0`.
+2026-05-14 04:42:52,741 [INFO] sentence_transformers.SentenceTransformer: Use pytorch device_name: cpu
+2026-05-14 04:42:52,743 [INFO] startup: Embedding model ready: sentence-transformers/all-MiniLM-L6-v2
+2026-05-14 04:42:52,746 [INFO] faiss.loader: Loading faiss with AVX2 support.
+2026-05-14 04:42:52,765 [INFO] faiss.loader: Successfully loaded faiss with AVX2 support.
+2026-05-14 04:42:52,879 [INFO] startup: Expanded corpus: 1003 base + 3464 flows = 4467 total
+2026-05-14 04:42:52,888 [INFO] startup: Encoding 4467 LCA corpus entries (expanded)...
+2026-05-14 04:43:06,223 [INFO] startup: Vector index ready [pinecone]
+2026-05-14 04:43:06,224 [INFO] startup: All services initialized.
+2026-05-14 04:43:06,224 [INFO] main: \u2705 All services ready for LCA scoring.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+Batches:   0%|          | 0/1 [00:00<?, ?it/s]Batches: 100%|##########| 1/1 [00:00<00:00, 11.79it/s]
+2026-05-14 04:43:27,578 [INFO] httpx: HTTP Request: POST https://api.groq.com/openai/v1/chat/completions "HTTP/1.1 200 OK"
+2026-05-14 04:43:30,171 [INFO] httpx: HTTP Request: POST https://api.groq.com/openai/v1/chat/completions "HTTP/1.1 200 OK"
